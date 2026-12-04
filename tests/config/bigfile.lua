@@ -34,7 +34,19 @@ vim.lsp.config('lua_ls', {
         return {
             request = function(method, _, reply)
                 if method == 'initialize' then
-                    reply(nil, { capabilities = { selectionRangeProvider = true } })
+                    reply(
+                        nil,
+                        {
+                            capabilities = {
+                                selectionRangeProvider = true,
+                                hoverProvider = true,
+                                semanticTokensProvider = {
+                                    legend = { tokenTypes = {}, tokenModifiers = {} },
+                                    full = true,
+                                },
+                            },
+                        }
+                    )
                 elseif reply then
                     reply(nil, nil)
                 end
@@ -60,6 +72,11 @@ local small_buf = edit(small)
 assert(vim.wait(2000, function() return #clients(small_buf) == 1 end))
 local client = clients(small_buf)[1]
 assert(client.root_dir == project)
+assert(client.server_capabilities.semanticTokensProvider)
+assert(not vim.lsp.semantic_tokens.is_enabled { bufnr = small_buf, client_id = client.id })
+assert(vim.fn.maparg('gk', 'n', false, true).callback == vim.lsp.buf.hover)
+assert(vim.fn.maparg('gd', 'n', false, true).buffer ~= 1)
+assert(vim.bo.omnifunc ~= 'v:lua.MiniCompletion.completefunc_lsp')
 local normal_win = api.nvim_get_current_win()
 assert(vim.wo.foldmethod == 'expr')
 assert(vim.treesitter.highlighter.active[small_buf])
@@ -150,3 +167,14 @@ assert(not vim.b.bigfile and vim.treesitter.highlighter.active[growing_buf])
 assert(vim.wo.foldmethod == 'expr')
 assert(vim.wait(2000, function() return clients(growing_buf)[1] == client end))
 assert(vim.fn.maparg('<CR>', 'n', false, true).desc == 'Incremental expand selection')
+local default_omni = vim.bo.omnifunc
+client.server_capabilities.completionProvider = {}
+client.server_capabilities.definitionProvider = true
+vim.api.nvim_exec_autocmds('LspAttach', { buffer = growing_buf, data = { client_id = client.id } })
+assert(vim.bo.omnifunc == 'v:lua.MiniCompletion.completefunc_lsp')
+assert(vim.fn.maparg('gd', 'n', false, true).callback == vim.lsp.buf.definition)
+vim.lsp.buf_detach_client(growing_buf, client.id)
+assert(vim.bo.omnifunc == default_omni)
+assert(vim.fn.maparg('gk', 'n', false, true).buffer ~= 1 and vim.fn.maparg('gd', 'n', false, true).buffer ~= 1)
+assert(clients(small_buf)[1] == client)
+assert(vim.api.nvim_buf_call(small_buf, function() return vim.fn.maparg('gk', 'n', false, true).buffer end) == 1)

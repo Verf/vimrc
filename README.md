@@ -16,6 +16,22 @@ git clone https://github.com/Verf/vimrc.git ~/.config/nvim
 
 - `diff` uses a parser bundled with Neovim 0.13 on new setups. If the check reports an older user copy, `:TSUninstall diff` and a restart let the bundled parser take over.
 
+### External tools
+
+Neovim finds tools through its own `PATH`. On Windows, install them with Scoop/winget or the upstream binaries; on Linux, use the distribution package manager or upstream install instructions. Restart the terminal or Neovide after changing `PATH`.
+
+| Feature | Executables |
+|---|---|
+| Plugin management, project search, parsers | `git`, `rg`, `tree-sitter`, `curl`, `tar`, C compiler |
+| Python | `ruff` (lint, imports and formatting), `ty` (type checking) |
+| Lua | `lua-language-server`, `stylua` |
+| Nushell | `nu`, `nufmt` |
+| TOML / YAML | `tombi`, `yamlfmt` |
+| JS / TS / JSON / Vue formatting | `prettier` |
+| Vue 2 LSP (only if needed) | `vls` and a compatible Node environment |
+
+Use `:checkhealth vim.lsp`, `:ConformInfo`, or `:echo exepath('tool-name')` to distinguish an unavailable executable from a configuration issue. `fish` is optional; Neovim keeps its default shell if it cannot find it.
+
 ### Python path completion
 
 Type `open("da` or `Path("da` to complete relative to Neovim's current working directory (`:pwd`), just like Python resolves paths relative to its working directory at runtime. Accept a directory with `<CR>` or `<C-y>` to continue into it. `<C-x><C-f>` is still available for manual filename completion.

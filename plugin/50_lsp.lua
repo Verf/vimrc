@@ -50,23 +50,60 @@ vim.lsp.config('vls', {
 -- 启用所有服务器（按文件类型自动启动）
 vim.lsp.enable { 'lua_ls', 'ruff', 'ty', 'nushell', 'vls' }
 
--- LSP 附加回调
+local omni = 'v:lua.MiniCompletion.completefunc_lsp'
+local previous_omni = {}
+local mappings = {
+    { 'gk', 'textDocument/hover', vim.lsp.buf.hover, 'Show Doc' },
+    { 'gd', 'textDocument/definition', vim.lsp.buf.definition, 'Goto Definition' },
+}
+
 vim.api.nvim_create_autocmd('LspAttach', {
     group = _G.MyGroup,
-    callback = function(args)
-        local client = vim.lsp.get_client_by_id(args.data.client_id)
+    callback = function(ev)
+        local buf, id = ev.buf, ev.data.client_id
+        local client = vim.lsp.get_client_by_id(id)
         if not client then return end
-
-        -- 禁用 semantic tokens，避免与 tree-sitter 高亮冲突
-        client.server_capabilities.semanticTokensProvider = nil
-
-        -- 设置 omnifunc 为 mini.completion 的 LSP 补全函数
-        vim.bo[args.buf].omnifunc = 'v:lua.MiniCompletion.completefunc_lsp'
-
-        -- Buffer-local keymaps（仅在有 LSP 时生效）
-        local buf = args.buf
-        vim.keymap.set('n', 'gk', vim.lsp.buf.hover, { buffer = buf, desc = 'Show Doc' })
-        vim.keymap.set('n', 'gd', vim.lsp.buf.definition, { buffer = buf, desc = 'Goto Definition' })
+        -- 只禁用这一缓冲区的语义高亮，不修改共享客户端的能力表。
+        vim.lsp.semantic_tokens.enable(false, { bufnr = buf, client_id = id })
+        if client:supports_method('textDocument/completion', buf) and vim.bo[buf].omnifunc ~= omni then
+            previous_omni[buf] = vim.bo[buf].omnifunc
+            vim.bo[buf].omnifunc = omni
+        end
+        for _, map in ipairs(mappings) do
+            if client:supports_method(map[2], buf) then
+                vim.keymap.set('n', map[1], map[3], { buffer = buf, desc = map[4] })
+            end
+        end
     end,
-    desc = 'LSP attach: disable semantic tokens, bind keymaps',
+    desc = 'Configure supported LSP features per buffer',
+})
+
+vim.api.nvim_create_autocmd('LspDetach', {
+    group = _G.MyGroup,
+    callback = function(ev)
+        local buf, id = ev.buf, ev.data.client_id
+        local function has_other(method)
+            return vim.iter(vim.lsp.get_clients { bufnr = buf, method = method })
+                :any(function(client) return client.id ~= id end)
+        end
+        if previous_omni[buf] ~= nil and not has_other 'textDocument/completion' then
+            local old = previous_omni[buf]
+            if vim.bo[buf].omnifunc == omni then vim.bo[buf].omnifunc = old == vim.lsp.omnifunc and '' or old end
+            previous_omni[buf] = nil
+        end
+        for _, keymap in ipairs(vim.api.nvim_buf_get_keymap(buf, 'n')) do
+            for _, map in ipairs(mappings) do
+                if keymap.lhs == map[1] and keymap.callback == map[3] and not has_other(map[2]) then
+                    vim.keymap.del('n', map[1], { buffer = buf })
+                end
+            end
+        end
+    end,
+    desc = 'Remove LSP overrides when their last provider detaches',
+})
+
+vim.api.nvim_create_autocmd('BufWipeout', {
+    group = _G.MyGroup,
+    callback = function(ev) previous_omni[ev.buf] = nil end,
+    desc = 'Forget previous completion functions for deleted buffers',
 })

@@ -181,6 +181,7 @@ Configured in `50_lsp.lua` via `vim.lsp.config()` (Neovim built-in API):
 - `ruff` — Python lint + organize imports
 - `ty` — Python type checker
 - `nushell` — Nu IDE support
+- `lua_ls` — Lua Language Server
 - `vls` — Vue 2 (Vetur, Node ≤16)
 
 ## Workflow
