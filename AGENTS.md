@@ -138,7 +138,7 @@ end)
 | `bigfile.lua` | legacy `faster.lua` | Buffer-local feature guards for regular files ≥ 2 MiB |
 | `subword.lua` | chrisgrieser/nvim-spider | w/e/b with `vim.v.count1`; operator-pending mode |
 | `tab_scope.lua` | tiagovla/scope.nvim | TabLeave unlist / TabEnter restore |
-| `quickfix.lua` | stevearc/quicker.nvim | expand/collapse context; quickfixtextfunc |
+| `quickfix.lua` | stevearc/quicker.nvim | Virtual context lines without changing Quickfix items; quickfixtextfunc |
 | `fold.lua` | — | TS-highlighted foldtext + foldcolumn icons; per-buffer cache |
 | `path_completion.lua` | — | Async Python path completion using native `complete()`; no LSP client |
 | `files/` | Oil-like local subset | `:Files`, `-`, ID-based edits, safe planning, OS trash, buffer rename sync |
@@ -152,6 +152,11 @@ end)
 - Cross-buffer paste and cross-device moves are intentionally unsupported in the first version.
 - Tests: `nvim --headless -u NONE -l tests/files/run.lua`.
 - Help: `doc/files-manager.txt`; regenerate `doc/tags` with `:helptags doc` after changing tags.
+
+### Quickfix Context
+- `>` adds two context lines on each side (up to 20); `<` hides context. Context is virtual and non-selectable, so list entries, messages, selection and jump order are unchanged.
+- Expansion is tracked by Quickfix history ID. Preview uses loaded buffer text or bounded disk reads, never opens source buffers. Location lists keep native formatting and mappings.
+- Tests: `nvim --headless -u NONE -l tests/quickfix/run.lua`.
 
 ### Large Files and Structural Selection
 - Files at least 2 MiB are marked before loading, including on `:edit!`. LSP, Tree-sitter highlighting, expression folds and Markdown rendering skip marked buffers. Filetype, undo and swap stay unchanged. Macros use native `@`.
