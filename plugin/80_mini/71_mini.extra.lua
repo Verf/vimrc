@@ -17,27 +17,7 @@ vim.keymap.set('n', '<leader>z', function()
             choose = function(item)
                 if item == nil then return end
                 local full_path = vim.fn.fnamemodify(item, ':p')
-                vim.schedule(function()
-                    -- 复用 _files_picker：git 仓库走 git ls-files，否则 fallback rg
-                    if _G._files_picker then
-                        _G._files_picker(full_path)
-                    else
-                        -- 防御：如果 70_mini.pick.lua 没加载（极端情况），回退 rg
-                        if vim.fn.executable 'rg' == 1 then
-                            MiniPick.builtin.cli({ command = { 'rg', '--files', '-j', '1', '--color=never' } }, {
-                                source = {
-                                    name = 'Files (rg)',
-                                    cwd = full_path,
-                                    show = function(buf_id, items, query)
-                                        MiniPick.default_show(buf_id, items, query, { show_icons = true })
-                                    end,
-                                },
-                            })
-                        else
-                            MiniPick.builtin.files({}, { source = { cwd = full_path } })
-                        end
-                    end
-                end)
+                vim.schedule(function() require('plugins.file_picker').open(full_path) end)
             end,
         },
     })
