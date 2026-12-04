@@ -5,54 +5,9 @@ vim.pack.add {
 
 Config.now(function()
     local bigfile = require 'plugins.bigfile'
-    -- 确保 Neovim 内置 parser（vim、vimdoc、lua、c 等）可被发现
-    -- Neovim 0.12 将内置 parser 安装在与标准 runtimepath 不同的路径下
-    do
-        local base = vim.fn.fnamemodify(vim.env.VIM, ':h:h')
-        local parser_dir = base .. '/lib/nvim/parser'
-        if vim.fn.isdirectory(parser_dir) == 1 then vim.opt.rtp:prepend(vim.fn.fnamemodify(parser_dir, ':h')) end
-    end
-
-    local languages = {
-        -- config
-        'xml',
-        'json',
-        'yaml',
-        'toml',
-        -- git
-        'diff',
-        -- text
-        'regex',
-        -- front & vue
-        'vue',
-        'html',
-        'css',
-        'javascript',
-        'typescript',
-        'tsx',
-        'scss',
-        'http',
-        -- backend
-        'java',
-        'javadoc',
-        'properties',
-        -- python
-        'python',
-        'rst',
-        -- shell & sql
-        'nu',
-        'bash',
-    }
-
-    -- 确保parser均已安装
-    local isnt_installed = function(lang) return #vim.api.nvim_get_runtime_file('parser/' .. lang .. '.*', false) == 0 end
-    local to_install = vim.tbl_filter(isnt_installed, languages)
-    if #to_install > 0 then require('nvim-treesitter').install(to_install) end
-
-    -- 插入Neovim自带的tree-sitter
-    for _, lang in ipairs { 'c', 'lua', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' } do
-        table.insert(languages, lang)
-    end
+    -- 打开文件只使用现有 parser；安装和升级由独立命令处理。
+    local parsers = require 'plugins.treesitter_parsers'
+    local languages = vim.list_extend(vim.deepcopy(parsers.bundled), parsers.managed)
 
     local filetypes = {}
     for _, lang in ipairs(languages) do

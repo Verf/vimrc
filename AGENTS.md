@@ -121,7 +121,7 @@ end)
 | `13_scope.lua` | custom → `lua/plugins/tab_scope.lua` | Tab-isolated buffer listing |
 | `14_files.lua` | custom → `lua/plugins/files/` | Editable directory buffers, confirmed writes, OS trash |
 | `15_flatten.lua` | flatten.nvim | Open external files in current Neovim |
-| `20_treesitter.lua` | nvim-treesitter | Parser install + textobjects |
+| `20_treesitter.lua` | nvim-treesitter | Use installed parsers + textobjects |
 | `22_spider.lua` | custom → `lua/plugins/subword.lua` | CamelCase/subword w/e/b |
 | `40_whichkey.lua` | which-key.nvim | Keymap hints |
 | `50_conform.lua` | conform.nvim | Formatting (ruff, stylua, prettier, etc.) |
@@ -136,6 +136,7 @@ end)
 | Module | Replaces | Key features |
 |--------|----------|--------------|
 | `bigfile.lua` | legacy `faster.lua` | Buffer-local feature guards for regular files ≥ 2 MiB |
+| `treesitter_parsers.lua` | — | Configured parser list, maintenance commands, and offline `PackChanged` check |
 | `subword.lua` | chrisgrieser/nvim-spider | w/e/b with `vim.v.count1`; operator-pending mode |
 | `tab_scope.lua` | tiagovla/scope.nvim | TabLeave unlist / TabEnter restore |
 | `quickfix.lua` | stevearc/quicker.nvim | Virtual context lines without changing Quickfix items; quickfixtextfunc |
@@ -157,6 +158,12 @@ end)
 - `>` adds two context lines on each side (up to 20); `<` hides context. Context is virtual and non-selectable, so list entries, messages, selection and jump order are unchanged.
 - Expansion is tracked by Quickfix history ID. Preview uses loaded buffer text or bounded disk reads, never opens source buffers. Location lists keep native formatting and mappings.
 - Tests: `nvim --headless -u NONE -l tests/quickfix/run.lua`.
+
+### Tree-sitter Parser Maintenance
+- Install/synchronize explicitly with `:TSParsersSync`; use `:TSParsersCheck` for an offline check. Successful Tree-sitter package updates trigger only the offline check. Restart after syncing.
+- `scripts/treesitter-parsers.lua` runs in a fresh headless process; it checks installed grammar revisions, ABI and queries against the current plugin checkout. No parser downloads on normal startup or file open.
+- The `diff` parser is bundled in 0.13 and excluded from the managed set. An existing user parser is reported, not silently removed.
+- Tests: `nvim --headless -u NONE -l tests/treesitter/run.lua`.
 
 ### Large Files and Structural Selection
 - Files at least 2 MiB are marked before loading, including on `:edit!`. LSP, Tree-sitter highlighting, expression folds and Markdown rendering skip marked buffers. Filetype, undo and swap stay unchanged. Macros use native `@`.
