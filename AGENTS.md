@@ -129,7 +129,7 @@ end)
 | `52_codediff.lua` | codediff.nvim | Code diff tools |
 | `54_render_markdown.lua` | render-markdown.nvim | Markdown rendering; preserves code fences, Setext underline rows, comments, and raw math |
 | `60_fold.lua` | custom → `lua/plugins/fold.lua` | Treesitter foldtext + foldcolumn icons |
-| `62_path_lsp.lua` | custom → `lua/plugins/path_lsp.lua` | In-process file path completion LSP |
+| `62_path_completion.lua` | custom → `lua/plugins/path_completion.lua` | Python path completion alongside mini.completion |
 
 ### Custom Modules (`lua/plugins/`)
 
@@ -140,7 +140,7 @@ end)
 | `tab_scope.lua` | tiagovla/scope.nvim | TabLeave unlist / TabEnter restore |
 | `quickfix.lua` | stevearc/quicker.nvim | expand/collapse context; quickfixtextfunc |
 | `fold.lua` | — | TS-highlighted foldtext + foldcolumn icons; per-buffer cache |
-| `path_lsp.lua` | — | Function-transport LSP for file path completion |
+| `path_completion.lua` | — | Async Python path completion using native `complete()`; no LSP client |
 | `files/` | Oil-like local subset | `:Files`, `-`, ID-based edits, safe planning, OS trash, buffer rename sync |
 
 ### File Manager
@@ -152,6 +152,12 @@ end)
 - Cross-buffer paste and cross-device moves are intentionally unsupported in the first version.
 - Tests: `nvim --headless -u NONE -l tests/files/run.lua`.
 - Help: `doc/files-manager.txt`; regenerate `doc/tags` with `:helptags doc` after changing tags.
+
+### Python Path Completion
+- In `open()`, `io.open()`, `Path()`, and `pathlib.Path()`, the first character of a single-line quoted path triggers the menu. Other single-line strings need a directory separator in the path.
+- Relative paths resolve against the effective editor working directory (`:pwd`), not the script directory. `~/` expands only for lookup; use Python `expanduser()` or an absolute path at runtime.
+- Selecting a directory and accepting it with `<CR>` or `<C-y>` opens the next level. Keep `<C-x><C-f>` as the manual fallback. Set `vim.b.path_completion_disable = true` to opt out.
+- Tests: `nvim --headless -u NONE -l tests/path_completion/run.lua` (with this config active for the embedded child).
 
 ### LSP Servers
 Configured in `50_lsp.lua` via `vim.lsp.config()` (Neovim built-in API):
@@ -175,7 +181,7 @@ Configured in `50_lsp.lua` via `vim.lsp.config()` (Neovim built-in API):
 Use conventional commit scopes matching the area changed. Examples:
 ```
 git commit -m "mini.pick: use git ls-files to bypass security software I/O hooks"
-git commit -m "perf: remove BufEnter from path_lsp autocmd to reduce trigger frequency"
+git commit -m "completion: refine Python path triggers"
 git commit -m "audit: remove deprecated shapeim references"
 ```
 
