@@ -6,32 +6,44 @@ local is_big = require('plugins.bigfile').is_big
 -- foldtext 缓存，按 buffer 分组，key 为折叠起始行号
 local foldtext_cache = {}
 
--- 获取一行中每个字符的 treesitter 高亮分段
--- 返回 { {text, hl?}, ... } 或 nil（无 parser 时降级）
-local function get_ts_hl_segments(bufnr, lnum)
-    local line = vim.fn.getline(lnum)
-    if #line == 0 then return { { text = '' } } end
-    local ok, parser = pcall(vim.treesitter.get_parser, bufnr)
-    if not ok or not parser then return nil end
-    local segments = {}
-    local last_hl = false
-    local seg_start = 0
-    for col = 0, #line - 1 do
-        local ok2, captures = pcall(vim.treesitter.get_captures_at_pos, bufnr, lnum - 1, col)
-        local hl = nil
-        if ok2 and #captures > 0 then hl = '@' .. captures[#captures].capture end
-        if hl ~= last_hl then
-            if col > seg_start then
-                local t = line:sub(seg_start + 1, col)
-                table.insert(segments, last_hl and last_hl ~= false and { text = t, hl = last_hl } or { text = t })
-            end
-            seg_start = col
-            last_hl = hl
+-- 一次获取整行的捕获范围，只在边界切分，保留 UTF-8 字符。
+local function get_ts_hl_segments(buf, row, line)
+    if line == '' or is_big(buf) then return end
+    local ok, captures = pcall(vim.treesitter.get_captures, buf, row)
+    if not ok or #captures == 0 then return end
+    local ranges, edges = {}, { [0] = true, [#line] = true }
+    for _, capture in ipairs(captures) do
+        local first = capture.row < row and 0 or capture.col
+        local last = capture.end_row > row and #line or math.min(#line, capture.end_col)
+        if first < last and capture.capture:sub(1, 1) ~= '_' then
+            ranges[#ranges + 1] = {
+                first = first,
+                last = last,
+                hl = '@' .. capture.capture .. '.' .. capture.lang,
+                priority = tonumber(capture.metadata.priority) or vim.hl.priorities.treesitter,
+            }
+            edges[first], edges[last] = true, true
         end
     end
-    if seg_start < #line then
-        local t = line:sub(seg_start + 1)
-        table.insert(segments, last_hl and last_hl ~= false and { text = t, hl = last_hl } or { text = t })
+    local bounds = vim.tbl_keys(edges)
+    table.sort(bounds)
+    local segments = {}
+    for i = 1, #bounds - 1 do
+        local col = bounds[i]
+        local best
+        for _, range in ipairs(ranges) do
+            if range.first <= col and col < range.last and (not best or range.priority >= best.priority) then
+                best = range
+            end
+        end
+        local hl = best and best.hl
+        local text = line:sub(col + 1, bounds[i + 1])
+        local prev = segments[#segments]
+        if prev and prev[2] == hl then
+            prev[1] = prev[1] .. text
+        else
+            segments[#segments + 1] = { text, hl }
+        end
     end
     return segments
 end
@@ -47,44 +59,28 @@ function M.fold_text()
 
     -- 缓存命中
     local cache = foldtext_cache[bufnr]
-    if cache and cache[fold_start] then
-        local entry = cache[fold_start]
-        if entry.tick == tick and entry.fold_end == fold_end then return entry.text end
+    if not cache or cache.tick ~= tick then
+        cache = { tick = tick }
+        foldtext_cache[bufnr] = cache
     end
+    local entry = cache[fold_start]
+    if entry and entry.fold_end == fold_end then return entry.text end
 
     -- 后缀
     local suffix = '󰈉 ' .. fold_lines .. ' lines'
 
     -- 第一行
     local first_line = vim.fn.getline(fold_start):gsub('%s+$', '')
-    local segments = not is_big(bufnr) and get_ts_hl_segments(bufnr, fold_start)
-
-    -- 构建结果：第一行（treesitter 高亮） + 分隔 + 后缀
-    local result = {}
-
-    if segments then
-        for _, seg in ipairs(segments) do
-            local text = seg.text or ''
-            if #text > 0 then
-                local item = seg.hl and { text, seg.hl } or { text }
-                table.insert(result, item)
-            end
-        end
-    else
-        table.insert(result, { first_line })
-    end
+    local segments = get_ts_hl_segments(bufnr, fold_start - 1, first_line)
+    local result = segments or { { first_line } }
 
     -- 两个空格分隔，然后后缀
     table.insert(result, { '  ' })
     table.insert(result, { suffix, 'Comment' })
 
     -- 写入缓存
-    if not foldtext_cache[bufnr] then foldtext_cache[bufnr] = {} end
-    foldtext_cache[bufnr][fold_start] = {
-        text = result,
-        tick = tick,
-        fold_end = fold_end,
-    }
+    -- 没有捕获时不缓存纯文本，避免异步高亮就绪后仍显示旧结果。
+    if segments then cache[fold_start] = { text = result, fold_end = fold_end } end
 
     return result
 end
@@ -129,8 +125,8 @@ function M.setup()
     _G.custom_fold_text = M.fold_text
     vim.opt.statuscolumn = '%s%=%l %#FoldColumn#%{v:lua.custom_fold_icon()}%*'
 
-    -- 缓冲内容变更时清除对应 buffer 的 foldtext 缓存
-    vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI', 'TextChangedP' }, {
+    -- 内容变化用 changedtick 失效，卸载或停用语法时回收缓存。
+    vim.api.nvim_create_autocmd({ 'BufUnload', 'FileType' }, {
         group = vim.api.nvim_create_augroup('fold', { clear = true }),
         callback = function(args) M.clear_cache(args.buf) end,
     })

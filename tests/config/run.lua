@@ -170,6 +170,37 @@ local ok, err = xpcall(function()
         run(fixture 'large-file', ('dofile(%q)'):format(script))
     end)
 
+    test(
+        'fold text queries a whole line once, keeps Unicode and invalidates after edits',
+        function()
+            run(
+                fixture('fold-text', { 'local 中文 = 42', 'line two', 'line three' }),
+                [[
+            vim.wo.foldmethod = 'manual'
+            vim.cmd('1,3fold')
+            local calls = 0
+            vim.treesitter.get_captures = function(_, row)
+                assert(row == 0)
+                calls = calls + 1
+                return { { row = 0, col = 6, end_row = 0, end_col = 12, capture = 'variable', lang = 'lua', metadata = {} } }
+            end
+            local result
+            vim.wo.foldtext = function()
+                result = require('plugins.fold').fold_text()
+                return result
+            end
+            vim.fn.foldtextresult(1)
+            vim.fn.foldtextresult(1)
+            assert(calls == 1 and result[2][1] == '中文' and result[2][2] == '@variable.lua')
+            assert(result[#result][1]:find('3 lines', 1, true))
+            vim.api.nvim_buf_set_text(0, 0, 6, 0, 12, { '文本' })
+            vim.fn.foldtextresult(1)
+            assert(calls == 2 and result[2][1] == '文本', vim.inspect({ calls, result }))
+        ]]
+            )
+        end
+    )
+
     test('native scrolloffpad centers the last line', function()
         local path = fixture('eof', vim.tbl_map(tostring, vim.fn.range(1, 100)))
         run(
