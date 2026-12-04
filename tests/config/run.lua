@@ -149,6 +149,22 @@ local ok, err = xpcall(function()
         end
     )
 
+    test(
+        'Markdown keeps its local formatting without changing other filetypes',
+        function()
+            run(
+                fixture 'formatoptions',
+                [[
+            vim.bo.filetype = 'markdown'
+            assert(vim.bo.formatoptions == 'tcqlnj', vim.bo.formatoptions)
+            vim.bo.formatoptions = 'corq'
+            vim.bo.filetype = 'text'
+            assert(not vim.bo.formatoptions:find('[co]'), vim.bo.formatoptions)
+        ]]
+            )
+        end
+    )
+
     test('large-file isolation and Tree-sitter selection with LSP fallback', function()
         local script = vim.fn.fnamemodify('tests/config/bigfile.lua', ':p')
         run(fixture 'large-file', ('dofile(%q)'):format(script))

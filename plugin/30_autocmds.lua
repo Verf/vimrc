@@ -1,7 +1,10 @@
 -- 在当前注释中按o插入新行后不自动添加注释符，在 FileType 时调用以自动覆盖文件类似特定的配置
 vim.api.nvim_create_autocmd('FileType', {
     group = _G.MyGroup,
-    callback = function() vim.cmd 'setlocal formatoptions-=c formatoptions-=o' end,
+    callback = function(ev)
+        -- Markdown 的 after/ftplugin 已经设置了续行规则，不覆盖它。
+        if vim.bo[ev.buf].filetype ~= 'markdown' then vim.cmd 'setlocal formatoptions-=c formatoptions-=o' end
+    end,
     desc = "Proper 'formatoptions'",
 })
 
