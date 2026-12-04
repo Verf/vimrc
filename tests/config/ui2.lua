@@ -18,14 +18,15 @@ local function test(name, value, enable, body)
 end
 
 local calls = 0
-test('UI2 starts once on attach with existing message routes', nil, function(opts)
+test('UI2 starts once on attach and reserves a command-line row', nil, function(opts)
     calls = calls + 1
+    assert(vim.o.cmdheight == 1)
     assert(opts.enable and opts.msg.targets.confirm == 'cmd' and opts.msg.targets.emsg == 'pager')
 end, function(attach)
     assert(calls == 0)
     attach()
     attach()
-    assert(calls == 1 and vim.o.cmdheight == 0)
+    assert(calls == 1 and vim.o.cmdheight == 1)
 end)
 
 test(
@@ -40,7 +41,10 @@ test(
 
 local cleaned = false
 test('UI2 setup failure cleans up and restores the classic command line', nil, function(opts)
-    if opts.enable then error 'intentional init failure' end
+    if opts.enable then
+        vim.o.cmdheight = 0
+        error 'intentional init failure'
+    end
     cleaned = true
 end, function(attach)
     attach()

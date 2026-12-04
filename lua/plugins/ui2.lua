@@ -1,7 +1,7 @@
 local M = {}
 
 function M.setup(group)
-    -- Headless 和显式关闭时沿用普通命令行。
+    -- 保留一行命令行空间，避免 UI2 在执行 :edit 后覆盖状态栏。
     vim.o.cmdheight = 1
     if vim.env.NVIM_UI2 == '0' then return end
     vim.api.nvim_create_autocmd('UIEnter', {
@@ -11,7 +11,6 @@ function M.setup(group)
             local loaded, ui2 = pcall(require, 'vim._core.ui2')
             local ok, err = false, loaded and 'UI2 enable() 不可用' or ui2
             if loaded and type(ui2) == 'table' and type(ui2.enable) == 'function' then
-                vim.o.cmdheight = 0
                 ok, err = pcall(ui2.enable, {
                     enable = true,
                     msg = {
