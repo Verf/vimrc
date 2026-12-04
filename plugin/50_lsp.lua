@@ -1,31 +1,32 @@
 -- [[ LSP 服务器配置 ]]
+local root = require('plugins.bigfile').lsp_root
 
 -- Python: ruff（lint + 组织 imports）
 vim.lsp.config('ruff', {
     cmd = { 'ruff', 'server' },
     filetypes = { 'python' },
-    root_markers = { 'pyproject.toml', 'ruff.toml', '.ruff.toml', '.git' },
+    root_dir = root { 'pyproject.toml', 'ruff.toml', '.ruff.toml', '.git' },
 })
 
 -- Python: ty（类型检查）
 vim.lsp.config('ty', {
     cmd = { 'ty', 'server' },
     filetypes = { 'python' },
-    root_markers = { 'pyproject.toml', '.git' },
+    root_dir = root { 'pyproject.toml', '.git' },
 })
 
 -- Nushell
 vim.lsp.config('nushell', {
     cmd = { 'nu', '--lsp' },
     filetypes = { 'nu' },
-    root_markers = { '.git' },
+    root_dir = root { '.git' },
 })
 
 -- Lua: lua_ls（Lua Language Server）
 vim.lsp.config('lua_ls', {
     cmd = { 'lua-language-server' },
     filetypes = { 'lua' },
-    root_markers = { '.luarc.json', '.luarc.jsonc', '.git' },
+    root_dir = root { '.luarc.json', '.luarc.jsonc', '.git' },
     settings = {
         Lua = {
             runtime = { version = 'LuaJIT' },
@@ -43,7 +44,7 @@ vim.lsp.config('lua_ls', {
 vim.lsp.config('vls', {
     cmd = { 'vls' },
     filetypes = { 'vue' },
-    root_markers = { 'package.json', 'vue.config.js' },
+    root_dir = root { 'package.json', 'vue.config.js' },
 })
 
 -- 启用所有服务器（按文件类型自动启动）

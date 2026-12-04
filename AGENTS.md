@@ -12,6 +12,7 @@ nvim/
 │   ├── 20_keymaps.lua        # Global keymaps
 │   ├── 30_autocmds.lua       # Global autocommands (auto-save, terminal, etc.)
 │   ├── 40_commands.lua       # Custom commands (:Grep)
+│   ├── 45_bigfile.lua        # Mark large files before enabling expensive features
 │   ├── 50_lsp.lua            # LSP config (vim.lsp.config built-in API, no nvim-lspconfig)
 │   ├── 80_mini/              # mini.nvim ecosystem (00–81)
 │   └── 90_plugins/           # External plugins (10–62)
@@ -42,7 +43,7 @@ Defined in `plugin/80_mini/00_mini.lua` via `mini.misc`:
 
 ### Load Order
 Files in `plugin/` load alphanumerically:
-- `10_` Options → `20_` Keymaps → `30_` Autocommands → `40_` Commands → `50_` LSP
+- `10_` Options → `20_` Keymaps → `30_` Autocommands → `40_` Commands → `45_` Large files → `50_` LSP
 - `80_mini/` mini.nvim (00 must load first — defines `Config.*` and `_G.MyGroup`)
 - `90_plugins/` External plugins
 
@@ -117,7 +118,6 @@ end)
 | File | Plugin | Purpose |
 |------|--------|---------|
 | `10_deepwhite.lua` | deepwhite.nvim | Colorscheme |
-| `11_faster.lua` | custom → `lua/plugins/faster.lua` | Big-file/long-line detection |
 | `13_scope.lua` | custom → `lua/plugins/tab_scope.lua` | Tab-isolated buffer listing |
 | `14_files.lua` | custom → `lua/plugins/files/` | Editable directory buffers, confirmed writes, OS trash |
 | `15_flatten.lua` | flatten.nvim | Open external files in current Neovim |
@@ -135,7 +135,7 @@ end)
 
 | Module | Replaces | Key features |
 |--------|----------|--------------|
-| `faster.lua` | pteroctopus/faster.nvim | Big-file/long-line detection; macros use native `@` |
+| `bigfile.lua` | legacy `faster.lua` | Buffer-local feature guards for regular files ≥ 2 MiB |
 | `subword.lua` | chrisgrieser/nvim-spider | w/e/b with `vim.v.count1`; operator-pending mode |
 | `tab_scope.lua` | tiagovla/scope.nvim | TabLeave unlist / TabEnter restore |
 | `quickfix.lua` | stevearc/quicker.nvim | expand/collapse context; quickfixtextfunc |
@@ -152,6 +152,10 @@ end)
 - Cross-buffer paste and cross-device moves are intentionally unsupported in the first version.
 - Tests: `nvim --headless -u NONE -l tests/files/run.lua`.
 - Help: `doc/files-manager.txt`; regenerate `doc/tags` with `:helptags doc` after changing tags.
+
+### Large Files and Structural Selection
+- Files at least 2 MiB are marked before loading, including on `:edit!`. LSP, Tree-sitter highlighting, expression folds and Markdown rendering skip marked buffers. Filetype, undo and swap stay unchanged. Macros use native `@`.
+- `<CR>` / `<BS>` use the public `vim.treesitter.select()` API for supported filetypes. Without a parser they fall back only to an attached LSP that supports `selectionRange`.
 
 ### Python Path Completion
 - In `open()`, `io.open()`, `Path()`, and `pathlib.Path()`, the first character of a single-line quoted path triggers the menu. Other single-line strings need a directory separator in the path.

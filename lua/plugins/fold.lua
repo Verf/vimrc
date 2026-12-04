@@ -1,6 +1,7 @@
 -- fold.lua — Treesitter-based code folding with styled foldtext and foldcolumn icons
 
 local M = {}
+local is_big = require('plugins.bigfile').is_big
 
 -- foldtext 缓存，按 buffer 分组，key 为折叠起始行号
 local foldtext_cache = {}
@@ -56,7 +57,7 @@ function M.fold_text()
 
     -- 第一行
     local first_line = vim.fn.getline(fold_start):gsub('%s+$', '')
-    local segments = get_ts_hl_segments(bufnr, fold_start)
+    local segments = not is_big(bufnr) and get_ts_hl_segments(bufnr, fold_start)
 
     -- 构建结果：第一行（treesitter 高亮） + 分隔 + 后缀
     local result = {}
@@ -108,17 +109,13 @@ function M.fold_icon()
 end
 
 -- 清除指定 buffer 的 foldtext 缓存
-function M.clear_cache(bufnr)
-    foldtext_cache[bufnr] = nil
-end
+function M.clear_cache(bufnr) foldtext_cache[bufnr] = nil end
 
 function M.setup()
     -- fillchars 折叠相关
     vim.opt.fillchars:append { foldopen = '', foldclose = '', foldsep = ' ', fold = ' ' }
 
     -- 折叠选项
-    vim.opt.foldmethod = 'expr'
-    vim.opt.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
     vim.opt.foldtext = 'v:lua._G.custom_fold_text()'
     vim.opt.foldcolumn = '1' -- 在左侧显示折叠层级指示器 (0 为隐藏)
     vim.opt.foldlevel = 99 -- 默认不折叠任何代码

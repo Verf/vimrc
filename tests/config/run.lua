@@ -149,6 +149,11 @@ local ok, err = xpcall(function()
         end
     )
 
+    test('large-file isolation and Tree-sitter selection with LSP fallback', function()
+        local script = vim.fn.fnamemodify('tests/config/bigfile.lua', ':p')
+        run(fixture 'large-file', ('dofile(%q)'):format(script))
+    end)
+
     test('native scrolloffpad centers the last line', function()
         local path = fixture('eof', vim.tbl_map(tostring, vim.fn.range(1, 100)))
         run(
