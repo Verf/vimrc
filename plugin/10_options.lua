@@ -49,7 +49,6 @@ end
 
 -- [[ 核心配置 ]]
 vim.opt.confirm = true -- 在执行需要确认的操作时（如退出未保存的文件），弹出对话框进行确认
-vim.opt.autowrite = true -- 自动保存。在执行某些命令（如 :make）或切换缓冲区时自动写入文件
 vim.opt.autoindent = true -- 开启自动缩进
 -- 不设置全局 cindent，现代文件类型均有自己的 indentexpr
 vim.opt.ignorecase = true -- 搜索时忽略大小写
@@ -90,7 +89,8 @@ vim.opt.tabstop = 4 -- 设置文件中一个 Tab 字符代表的空格数
 vim.opt.shiftwidth = 4 -- 设置自动缩进和手动缩进（如使用 >>）的空格数为 4
 vim.opt.softtabstop = 4 -- 设置在编辑模式下，按 Tab 键插入的空格数
 
-vim.opt.scrolloff = 999 -- 设置光标距离窗口顶部和底部的最小行数，999可以使光标始终保持在屏幕中央
+vim.opt.scrolloff = 999 -- 将编辑光标保持在窗口中央
+vim.opt.scrolloffpad = 1 -- 在文件末尾也保持光标居中
 vim.opt.updatetime = 750 -- 设置更新交换文件和触发 CursorHold 事件的延迟时间（毫秒）
 
 vim.opt.winborder = 'solid' -- 浮动窗口边框样式

@@ -20,19 +20,15 @@ local save_buffer = function(bufnr)
     local filetype = vim.bo[bufnr].filetype
     local exclude_ft = { 'gitcommit', 'gitrebase' }
     if vim.tbl_contains(exclude_ft, filetype) then return end
-    -- 执行保存：silent! 忽略可能产生的错误（如权限不足），update 仅在有改动时写入
-    pcall(function()
-        vim.api.nvim_buf_call(bufnr, function() vim.cmd 'silent! update' end)
-    end)
+    -- 静默保存成功消息，但不要吞掉写入错误。
+    local ok, err = pcall(vim.api.nvim_buf_call, bufnr, function() vim.cmd 'silent update' end)
+    if not ok then vim.notify(('自动保存失败：%s\n%s'):format(bufname, err), vim.log.levels.WARN) end
 end
 
--- 失去焦点时自动保存
-vim.api.nvim_create_autocmd({ 'FocusLost', 'BufLeave' }, {
+-- 仅失焦时自动保存；离开缓冲区或退出时不隐式写入。
+vim.api.nvim_create_autocmd('FocusLost', {
     group = _G.MyGroup,
-    callback = function()
-        local bufnr = vim.api.nvim_get_current_buf()
-        save_buffer(bufnr)
-    end,
+    callback = function(ev) save_buffer(ev.buf) end,
     desc = 'Auto save when focus lost',
 })
 
@@ -46,20 +42,6 @@ vim.api.nvim_create_autocmd('BufWritePre', {
         if vim.fn.isdirectory(dir) == 0 then vim.fn.mkdir(dir, 'p') end
     end,
     desc = 'Auto-create parent directories on save',
-})
-
--- 退出neovim时自动保存
-vim.api.nvim_create_autocmd('QuitPre', {
-    group = _G.MyGroup,
-    callback = function()
-        -- 遍历所有 buffer
-        for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-            if not vim.api.nvim_buf_is_valid(bufnr) then goto continue end
-            save_buffer(bufnr)
-            ::continue::
-        end
-    end,
-    desc = 'Auto save all valid buffers when leave neovim',
 })
 
 -- help / man 默认竖向分屏
@@ -78,6 +60,8 @@ vim.api.nvim_create_autocmd('TermOpen', {
         vim.opt_local.number = false
         vim.opt_local.relativenumber = false
         vim.opt_local.signcolumn = 'no'
+        vim.opt_local.scrolloff = 0
+        vim.opt_local.scrolloffpad = 0
     end,
 })
 

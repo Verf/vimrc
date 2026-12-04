@@ -1,15 +1,13 @@
--- faster.lua — 大文件/长行/宏执行时自动降载，替代 pteroctopus/faster.nvim
+-- faster.lua — 大文件和长行自动降载，替代 pteroctopus/faster.nvim
 
 local M = {}
 
 local config = {
     bigfile = { filesize_mib = 2, enable = true },
     longline = { filesize_mib = 0.01, avg_bytes_per_line = 250, enable = true },
-    macro = { enable = true },
 }
 
--- defer=true 的项后禁用、先恢复。禁用 filetype 会触发 FileType autocmd 重新
--- 启用 treesitter 等，所以 filetype 必须在最后禁用、最先恢复。
+-- 禁用 filetype 会触发 FileType autocmd 重新启用 treesitter 等，所以最后禁用。
 local feature_list = {
     {
         defer = false,
@@ -19,19 +17,19 @@ local feature_list = {
     {
         defer = false,
         disable = function()
-            if vim.fn.exists(':LspStop') == 2 then vim.cmd 'LspStop' end
+            if vim.fn.exists ':LspStop' == 2 then vim.cmd 'LspStop' end
         end,
         enable = function()
-            if vim.bo.filetype ~= '' and vim.fn.exists(':LspStart') == 2 then vim.cmd 'LspStart' end
+            if vim.bo.filetype ~= '' and vim.fn.exists ':LspStart' == 2 then vim.cmd 'LspStart' end
         end,
     },
     {
         defer = false,
         disable = function()
-            if vim.fn.exists(':NoMatchParen') == 2 then vim.cmd 'NoMatchParen' end
+            if vim.fn.exists ':NoMatchParen' == 2 then vim.cmd 'NoMatchParen' end
         end,
         enable = function()
-            if vim.fn.exists(':DoMatchParen') == 2 then vim.cmd 'DoMatchParen' end
+            if vim.fn.exists ':DoMatchParen' == 2 then vim.cmd 'DoMatchParen' end
         end,
     },
     {
@@ -95,9 +93,7 @@ local feature_list = {
         defer = true,
         backup = {},
         disable = function(self, bufnr)
-            if not self.backup[bufnr] then
-                self.backup[bufnr] = vim.bo[bufnr].syntax
-            end
+            if not self.backup[bufnr] then self.backup[bufnr] = vim.bo[bufnr].syntax end
             vim.api.nvim_buf_call(bufnr, function()
                 vim.cmd 'syntax clear'
                 vim.bo.syntax = 'off'
@@ -114,9 +110,7 @@ local feature_list = {
         defer = true,
         backup = {},
         disable = function(self, bufnr)
-            if not self.backup[bufnr] then
-                self.backup[bufnr] = vim.bo[bufnr].filetype
-            end
+            if not self.backup[bufnr] then self.backup[bufnr] = vim.bo[bufnr].filetype end
             vim.bo[bufnr].filetype = ''
         end,
         enable = function(self, bufnr)
@@ -130,23 +124,10 @@ local feature_list = {
 
 local function _disable_features(bufnr)
     for _, f in ipairs(feature_list) do
-        if not f.defer then
-            f.disable(f, bufnr or vim.api.nvim_get_current_buf())
-        end
+        if not f.defer then f.disable(f, bufnr or vim.api.nvim_get_current_buf()) end
     end
     for _, f in ipairs(feature_list) do
-        if f.defer then
-            f.disable(f, bufnr or vim.api.nvim_get_current_buf())
-        end
-    end
-end
-
-local function _enable_features()
-    for _, f in ipairs(feature_list) do
-        if f.defer then f.enable(f, vim.api.nvim_get_current_buf()) end
-    end
-    for _, f in ipairs(feature_list) do
-        if not f.defer then f.enable(f, vim.api.nvim_get_current_buf()) end
+        if f.defer then f.disable(f, bufnr or vim.api.nvim_get_current_buf()) end
     end
 end
 
@@ -196,9 +177,7 @@ local function _bigfile_init()
         callback = function(args) _bigfile_check(args.buf, config.bigfile.filesize_mib) end,
     })
     local cur = vim.api.nvim_get_current_buf()
-    if vim.api.nvim_buf_get_name(cur) ~= '' then
-        _bigfile_check(cur, config.bigfile.filesize_mib)
-    end
+    if vim.api.nvim_buf_get_name(cur) ~= '' then _bigfile_check(cur, config.bigfile.filesize_mib) end
 end
 
 -- ============================================================================
@@ -236,73 +215,13 @@ local function _longline_init()
 end
 
 -- ============================================================================
--- 宏加速
--- ============================================================================
-
-local macro_armed = false
-local saved_eventignore = nil
-local saved_lazyredraw = nil
-
-local function _macro_restore()
-    if not macro_armed then return end
-    macro_armed = false
-    if saved_eventignore ~= nil then
-        vim.o.eventignore = saved_eventignore
-        saved_eventignore = nil
-    end
-    if saved_lazyredraw ~= nil then
-        vim.o.lazyredraw = saved_lazyredraw
-        saved_lazyredraw = nil
-    end
-    vim.keymap.set('n', '@', _macro_execute)
-    _enable_features()
-end
-
-local function _macro_poll()
-    if not macro_armed then return end
-    if vim.fn.reg_executing() ~= '' then
-        vim.defer_fn(_macro_poll, 10)
-    else
-        _macro_restore()
-    end
-end
-
-function M._macro_cleanup()
-    if not macro_armed then return end
-    _macro_restore()
-end
-
-local function _macro_execute()
-    local reg = vim.fn.nr2char(vim.fn.getchar())
-    local count = vim.v.count1
-    _disable_features()
-    vim.keymap.del('n', '@')
-    saved_eventignore = vim.o.eventignore
-    vim.o.eventignore = 'all'
-    saved_lazyredraw = vim.o.lazyredraw
-    vim.o.lazyredraw = true
-    macro_armed = true
-    vim.fn.feedkeys(count .. '@' .. reg, '')
-    vim.fn.feedkeys(vim.keycode('<Cmd>lua require("plugins.faster")._macro_cleanup()<CR>'), 'n')
-    vim.defer_fn(_macro_poll, 10)
-end
-
-local function _macro_init()
-    if not config.macro.enable then return end
-    vim.keymap.set('n', '@', _macro_execute, { desc = 'Execute macro (faster: 自动降载)' })
-end
-
--- ============================================================================
 -- 入口
 -- ============================================================================
 
 function M.setup(opts)
-    if opts then
-        config = vim.tbl_deep_extend('force', config, opts)
-    end
+    if opts then config = vim.tbl_deep_extend('force', config, opts) end
     _bigfile_init()
     _longline_init()
-    _macro_init()
     vim.g.loaded_faster_nvim = 1
 end
 

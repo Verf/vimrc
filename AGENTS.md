@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Personal Neovim configuration for Neovim 0.12.
+Personal Neovim configuration for Neovim 0.13 nightly.
 
 ## Directory Structure
 
@@ -17,7 +17,7 @@ nvim/
 │   └── 90_plugins/           # External plugins (10–62)
 ├── lua/plugins/              # Custom Lua modules (files/ is the buffer file manager)
 ├── doc/                      # Local help (:help files-manager)
-├── tests/files/              # Headless file-manager tests
+├── tests/                    # Headless config and file-manager tests
 ├── snippets/                 # mini.snippets snippets
 ├── after/ftplugin/           # Filetype-specific overrides
 ├── stylua.toml
@@ -27,7 +27,7 @@ nvim/
 ## Loading System
 
 ### Plugin Manager
-Built-in `vim.pack` (`:help vim.pack`). No lazy.nvim, no packer.
+Built-in `vim.pack` (`:help vim.pack`). Track `nvim-pack-lock.json` for reproducible plugin revisions. No lazy.nvim, no packer.
 
 ### Deferred Loading
 Defined in `plugin/80_mini/00_mini.lua` via `mini.misc`:
@@ -101,7 +101,7 @@ end)
 | `41_mini.jump2d.lua` | 2D jump (gw/gs/gl/,) |
 | `50_mini.diff.lua` | Diff overlay (number column) |
 | `51_mini.git.lua` | Git integration |
-| `52_mini.bufremove.lua` | Buffer delete (<leader>x) |
+| `52_mini.bufremove.lua` | Buffer delete with confirmation for unsaved changes (<leader>x) |
 | `53_mini.sessions.lua` | Session management |
 | `54_mini.visits.lua` | Visit tracking |
 | `55_mini.cmdline.lua` | Enhanced cmdline |
@@ -117,8 +117,7 @@ end)
 | File | Plugin | Purpose |
 |------|--------|---------|
 | `10_deepwhite.lua` | deepwhite.nvim | Colorscheme |
-| `11_faster.lua` | custom → `lua/plugins/faster.lua` | Big-file/long-line/macro perf degrade |
-| `12_scrollEOF.lua` | custom → `lua/plugins/scroll_eof.lua` | Scroll beyond EOF |
+| `11_faster.lua` | custom → `lua/plugins/faster.lua` | Big-file/long-line detection |
 | `13_scope.lua` | custom → `lua/plugins/tab_scope.lua` | Tab-isolated buffer listing |
 | `14_files.lua` | custom → `lua/plugins/files/` | Editable directory buffers, confirmed writes, OS trash |
 | `15_flatten.lua` | flatten.nvim | Open external files in current Neovim |
@@ -136,12 +135,11 @@ end)
 
 | Module | Replaces | Key features |
 |--------|----------|--------------|
-| `faster.lua` | pteroctopus/faster.nvim | >2 MiB or >250 B/line → disable treesitter/LSP/syntax; macro → `eventignore=all` |
+| `faster.lua` | pteroctopus/faster.nvim | Big-file/long-line detection; macros use native `@` |
 | `subword.lua` | chrisgrieser/nvim-spider | w/e/b with `vim.v.count1`; operator-pending mode |
 | `tab_scope.lua` | tiagovla/scope.nvim | TabLeave unlist / TabEnter restore |
 | `quickfix.lua` | stevearc/quicker.nvim | expand/collapse context; quickfixtextfunc |
 | `fold.lua` | — | TS-highlighted foldtext + foldcolumn icons; per-buffer cache |
-| `scroll_eof.lua` | — | Scroll beyond last line |
 | `path_lsp.lua` | — | Function-transport LSP for file path completion |
 | `files/` | Oil-like local subset | `:Files`, `-`, ID-based edits, safe planning, OS trash, buffer rename sync |
 
@@ -163,6 +161,11 @@ Configured in `50_lsp.lua` via `vim.lsp.config()` (Neovim built-in API):
 - `vls` — Vue 2 (Vetur, Node ≤16)
 
 ## Workflow
+
+### Editing Behavior
+- Auto-save only on `FocusLost` for ordinary named buffers. Switching buffers and forced quits do not auto-save.
+- EOF centering uses native `scrolloffpad`; terminals opt out.
+- Editing regression tests (using this config as the active Neovim config): `nvim --headless -u NONE -l tests/config/run.lua`.
 
 ### Making Changes
 1. Edit the relevant file(s) — see inventory above for which file controls what
