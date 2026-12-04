@@ -190,6 +190,11 @@ Configured in `50_lsp.lua` via `vim.lsp.config()` (Neovim built-in API):
 
 ## Workflow
 
+### Windows Explorer Integration
+- `scripts/windows/install.ps1` installs the per-user Rio launcher and classic Explorer verb. It registers default-app candidates but never changes `UserChoice`.
+- Only the dedicated Rio instance is reused. Do not start a shared RPC listener in `init.lua` or in ordinary Neovim instances.
+- Run `scripts/windows/test.ps1` for a real Rio smoke test; `-Shell` additionally tests temporary registration and uninstallation when the integration is not installed.
+
 ### Editing Behavior
 - Auto-save only on `FocusLost` for ordinary named buffers. Switching buffers and forced quits do not auto-save.
 - EOF centering uses native `scrolloffpad`; terminals opt out.
