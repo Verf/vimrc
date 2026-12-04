@@ -124,7 +124,6 @@ end)
 | `15_flatten.lua` | flatten.nvim | Open external files in current Neovim |
 | `20_treesitter.lua` | nvim-treesitter | Parser install + textobjects |
 | `22_spider.lua` | custom → `lua/plugins/subword.lua` | CamelCase/subword w/e/b |
-| `23_multicursor.lua` | multicursor.nvim | Multi-cursor editing |
 | `40_whichkey.lua` | which-key.nvim | Keymap hints |
 | `50_conform.lua` | conform.nvim | Formatting (ruff, stylua, prettier, etc.) |
 | `51_quicker.lua` | custom → `lua/plugins/quickfix.lua` | Quickfix expand/collapse/toggle |
