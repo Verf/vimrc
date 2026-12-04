@@ -15,7 +15,7 @@ local function fixture(name, lines)
     return path
 end
 
-local function run(path, code, quit)
+local function run(path, code, quit, cwd)
     local script = vim.fs.joinpath(root, 'case.lua')
     local body = 'local ok, err = xpcall(function()\n' .. code .. '\nend, debug.traceback)\n'
     body = body .. "if not ok then io.stderr:write(err, '\\n'); vim.cmd('cquit') end"
@@ -36,7 +36,7 @@ local function run(path, code, quit)
         quit or 'qa!',
         '--',
         path,
-    }, { text = true }):wait(10000)
+    }, { text = true, cwd = cwd }):wait(10000)
     assert(result.code == 0, ('子进程失败：%s'):format(vim.inspect(result)))
 end
 
@@ -200,6 +200,38 @@ local ok, err = xpcall(function()
             )
         end
     )
+
+    test('Files owns directory startup, :edit, and session restoration', function()
+        local folder = vim.fs.joinpath(root, 'directory with spaces')
+        local other = vim.fs.joinpath(root, 'second directory')
+        local session = vim.fs.joinpath(root, 'files-session.vim')
+        vim.fn.mkdir(folder, 'p')
+        vim.fn.mkdir(other, 'p')
+        vim.fn.writefile({ 'content' }, vim.fs.joinpath(folder, 'entry.txt'))
+        run(
+            '.',
+            ([=[
+            assert(vim.g.loaded_nvim_dir_plugin == 1)
+            assert(vim.bo.filetype == 'files' and vim.bo.buftype == 'acwrite')
+            assert(vim.api.nvim_get_current_line():find('entry.txt', 1, true))
+            local name = vim.api.nvim_buf_get_name(0)
+            -- 现有 sessionoptions 不自动保存 acwrite 窗口；验证显式 URI 的恢复。
+            vim.fn.writefile({ 'edit ' .. vim.fn.fnameescape(name) }, %q)
+            vim.cmd.edit(vim.fn.fnameescape(%q))
+            assert(vim.bo.filetype == 'files' and vim.api.nvim_buf_get_name(0) ~= name)
+            vim.cmd.source(vim.fn.fnameescape(%q))
+            assert(vim.bo.filetype == 'files' and vim.api.nvim_buf_get_name(0) == name)
+        ]=]):format(session, other, session),
+            nil,
+            folder
+        )
+        run(
+            fixture 'fresh-session',
+            ('vim.cmd.source(vim.fn.fnameescape(%q)); assert(vim.bo.filetype == "files" and vim.api.nvim_get_current_line():find("entry.txt", 1, true))'):format(
+                session
+            )
+        )
+    end)
 
     test('native scrolloffpad centers the last line', function()
         local path = fixture('eof', vim.tbl_map(tostring, vim.fn.range(1, 100)))

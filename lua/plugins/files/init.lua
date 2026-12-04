@@ -73,6 +73,7 @@ function M.setup()
     if group then return end
     vim.g.loaded_netrw = 1
     vim.g.loaded_netrwPlugin = 1
+    vim.g.loaded_nvim_dir_plugin = 1 -- 0.13 目录入口由 Files 独占。
     group = vim.api.nvim_create_augroup('FilesManager', { clear = true })
     vim.api.nvim_create_user_command('Files', view.guard(function(args) M.open(args.args) end), {
         nargs = '?',

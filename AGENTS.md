@@ -145,12 +145,13 @@ end)
 | `files/` | Oil-like local subset | `:Files`, `-`, ID-based edits, safe planning, OS trash, buffer rename sync |
 
 ### File Manager
-- Startup registration via `Config.now`; takes over directory buffers and disables netrw.
+- Startup registration via `Config.now`; takes over directory buffers and disables netrw and the built-in `dir` browser.
 - `acwrite` buffers: filesystem writes only through confirmed `BufWriteCmd`, never autosave.
 - Modules: `init`, `view`, `state`, `planner` (includes parsing), `executor`, `fs`, `deletion`.
 - Delete from the original path: Windows Recycle Bin; on Linux `trash-put`, then `gio trash`, or permanent deletion (shown in confirmation) if neither is installed. Never fall back after a tool error.
 - Preserve legacy `.nvim-files-trash/` data. `.nvim-files-stage-*` is temporary rename staging only; clean up only when empty.
 - Cross-buffer paste and cross-device moves are intentionally unsupported in the first version.
+- Explicit `files://` URIs can be restored from a session script. Native `:mksession` with the current options does not automatically save these `acwrite` windows or their pending edits.
 - Tests: `nvim --headless -u NONE -l tests/files/run.lua`.
 - Help: `doc/files-manager.txt`; regenerate `doc/tags` with `:helptags doc` after changing tags.
 
