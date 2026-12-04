@@ -138,6 +138,9 @@ vim.keymap.set(
 vim.keymap.set({ 'n', 'v' }, '<leader>y', '"+y', { desc = 'Yank to system clipboard' })
 vim.keymap.set({ 'n', 'v' }, '<leader>p', '"+p', { desc = 'Paste from system clipboard' })
 
+-- [[ Navigation ]]
+vim.keymap.set('n', 'ge', '<cmd>normal! G$<cr>', { desc = 'Go to end of file' })
+
 -- [[ Others ]]
 -- 删除内置的增量选择快捷键
 pcall(vim.keymap.del, { 'x', 'o' }, 'in')
