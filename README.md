@@ -4,6 +4,10 @@ My personal vimrc for neovim
 git clone https://github.com/Verf/vimrc.git ~/.config/nvim
 ```
 
+### Experimental UI2
+
+The experimental messages UI is enabled when a UI attaches. Set `NVIM_UI2=0` before launching Neovim or Neovide to use the classic command line. Headless runs use the classic command line automatically.
+
 ### Tree-sitter parsers
 
 - First setup: run `:TSParsersSync`, then restart Neovim. Parser installation does not run during normal startup or when opening a file.

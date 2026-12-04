@@ -58,7 +58,7 @@ Files in `plugin/` load alphanumerically:
 | Line endings | Unix (`\n`) |
 | Shell | Windows/Linux: `fish`; when unavailable, keep default |
 | Mouse | Enabled in all modes |
-| Clipboard | `unnamedplus` (system clipboard) |
+| Clipboard | Explicit `<leader>y` / `<leader>p` use the system clipboard; the default register stays separate |
 
 ### Keymaps
 - **Every keymap must have `desc`** (feeds which-key)
@@ -154,6 +154,10 @@ end)
 - Explicit `files://` URIs can be restored from a session script. Native `:mksession` with the current options does not automatically save these `acwrite` windows or their pending edits.
 - Tests: `nvim --headless -u NONE -l tests/files/run.lua`.
 - Help: `doc/files-manager.txt`; regenerate `doc/tags` with `:helptags doc` after changing tags.
+
+### Experimental UI2
+- Enable once when a UI attaches; `NVIM_UI2=0` or an initialization failure keeps the classic command line. Headless runs also use the classic command line.
+- Tests: `nvim --headless -u NONE -l tests/config/ui2.lua`.
 
 ### Quickfix Context
 - `>` adds two context lines on each side (up to 20); `<` hides context. Context is virtual and non-selectable, so list entries, messages, selection and jump order are unchanged.
