@@ -20,7 +20,11 @@ local ok, status = pcall(
     if vim.v.vim_did_enter == 0 or #vim.api.nvim_list_uis() == 0 then return 11 end
 
     for _, path in ipairs(paths) do
-        vim.cmd('tab drop ' .. vim.fn.fnameescape(path))
+        local buf = vim.fn.bufadd(path)
+        assert(buf ~= 0, 'Could not add buffer: ' .. path)
+        vim.bo[buf].buflisted = true
+        -- 保留当前缓冲区的未保存修改，不创建窗口或标签页。
+        vim.cmd.buffer { count = buf, mods = { hide = true } }
     end
     return 0
 ]],

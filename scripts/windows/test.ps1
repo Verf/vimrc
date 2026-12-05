@@ -38,10 +38,10 @@ function Read-RegistryValue {
 }
 
 function Open-TestFile {
-    param([string]$Path)
+    param([string[]]$Paths)
     $Start = [Diagnostics.ProcessStartInfo]::new()
     $Start.FileName = $Launcher
-    $Start.Arguments = '"{0}"' -f $Path
+    $Start.Arguments = ($Paths | ForEach-Object { '"{0}"' -f $_ }) -join ' '
     $Start.UseShellExecute = $false
     return [Diagnostics.Process]::Start($Start)
 }
@@ -99,9 +99,10 @@ try {
     $First = Join-Path $Documents '%USERNAME% [cold].txt'
     $Second = Join-Path $Documents '100% # [warm].txt'
     $Third = Join-Path $Documents 'parallel & notes.txt'
-    foreach ($Path in @($First, $Second, $Third)) { [IO.File]::WriteAllText($Path, [IO.Path]::GetFileName($Path)) }
+    $Fourth = Join-Path $Documents 'cold batch.txt'
+    foreach ($Path in @($First, $Second, $Third, $Fourth)) { [IO.File]::WriteAllText($Path, [IO.Path]::GetFileName($Path)) }
 
-    $Cold = Open-TestFile $First
+    $Cold = Open-TestFile @($First, $Fourth)
     $Processes += $Cold
     Wait-Launcher $Cold
     $Editor = Read-Server 'getpid()'
@@ -116,12 +117,15 @@ try {
 
     $Client = Join-Path $Installed 'client.lua'
     & $Nvim --headless -u NONE -i NONE -l $Client $Pipe 'unrecognized-instance' $Second
-    if ($LASTEXITCODE -ne 12 -or (Read-Server 'tabpagenr()') -ne '1' -or (Read-Server 'getline(1)') -ne $Line) {
+    if ($LASTEXITCODE -ne 12 -or (Read-Server "tabpagenr('$')") -ne '1' -or (Read-Server 'getline(1)') -ne $Line) {
         throw 'RPC client did not reject the mismatched instance before opening the file.'
     }
     & $Nvim --headless -u NONE -i NONE -l $Client ($Pipe + '-absent') $Instance $Second
     if ($LASTEXITCODE -ne 10) { throw 'RPC client did not fail closed when the server was absent.' }
 
+    $OriginalBuffer = Read-Server 'bufnr()'
+    $EditedLine = 'unsaved test edits'
+    $null = Read-Server "execute('set nohidden') . setline(1, '$EditedLine')"
     $Warm = Open-TestFile $Second
     $Parallel = Open-TestFile $Third
     $Processes += $Warm, $Parallel
@@ -129,7 +133,7 @@ try {
     Wait-Launcher $Parallel
     if ((Read-Server 'getpid()') -ne $Editor) { throw 'The original Neovim process was not reused.' }
     $Names = ConvertFrom-Json (Read-Server "json_encode(map(getbufinfo({'buflisted':1}), {_, b -> fnamemodify(b.name, ':t')}))")
-    foreach ($Path in @($First, $Second, $Third)) {
+    foreach ($Path in @($First, $Second, $Third, $Fourth)) {
         if ([IO.Path]::GetFileName($Path) -cnotin $Names) { throw "File not open: $Path" }
     }
     if (@(Get-Process -Name rio | Where-Object MainWindowTitle -eq $Title).Id -ne $Window.Id) {
@@ -166,10 +170,12 @@ public static extern System.IntPtr GetForegroundWindow();
         $Processes += $Again
         Wait-Launcher $Again
     }
-    if ((Read-Server "tabpagenr('$')") -ne '3' -or (Read-Server 'getline(1)') -ne [IO.Path]::GetFileName($First)) {
-        throw 'Reopening an existing file did not select its existing tab.'
+    if ((Read-Server "tabpagenr('$') * winnr('$')") -ne '1' -or
+        (Read-Server 'bufnr()') -ne $OriginalBuffer -or (Read-Server 'getline(1)') -ne $EditedLine -or
+        (Read-Server '&modified') -ne '1') {
+        throw 'Expected one window and tab, with the original buffer and its unsaved edits.'
     }
-    Write-Host 'PASS: real Rio window, cold/warm/parallel open, literal paths, working directory and tab reuse.'
+    Write-Host 'PASS: real Rio window, cold/warm/parallel open, literal paths, buffer reuse and unsaved edits.'
     if ($Shell) {
         for ($Attempt = 0; $Attempt -lt 20 -and [NeovimRioTest.Window]::IsIconic($Handle); $Attempt++) {
             Start-Sleep -Milliseconds 50

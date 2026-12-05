@@ -55,9 +55,7 @@ internal static class Launcher
                         var directory = paths.Length == 0
                             ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
                             : Path.GetDirectoryName(paths[0]);
-                        var editor = new List<string> { nvim, "--listen", pipe };
-                        if (paths.Length > 1) editor.Add("-p");
-                        editor.Add("--");
+                        var editor = new List<string> { nvim, "--listen", pipe, "--" };
                         editor.AddRange(paths);
 
                         // Rio Windows 会把 -e 的参数直接拼成 ConPTY 的命令行，不保留 argv 边界。
